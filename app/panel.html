@@ -1,0 +1,43 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self'">
+<title>浮光 · B 站弹幕姬</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f5fa;color:#20223d;font:14px 'Microsoft YaHei UI',sans-serif;user-select:none;accent-color:#6654e8}
+main{padding:18px 20px 86px}header,section,footer,.row,label{display:flex;align-items:center;gap:10px}
+header{padding:0 4px 14px}strong{font-size:23px;letter-spacing:2px}
+section{background:white;border-radius:17px;box-shadow:0 3px 14px #28205f06;padding:15px 18px;margin-bottom:12px;flex-direction:column;align-items:stretch}
+h2{font-size:15px;margin:0}small,#status,#account{color:#676e88;font-size:12px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#status.live{color:#127b66}button,input{font:inherit;border:0;border-radius:9px;cursor:pointer}button{background:#eceaff;color:#5445c6;padding:8px 13px;font-weight:600;white-space:nowrap}button:hover{filter:brightness(.95)}button:active{transform:translateY(1px)}button:focus-visible,input:focus-visible{outline:2px solid #9187f0}
+#connect{background:#6151df;color:white;width:86px;height:40px}#room{background:#f2f4f9;padding:10px 12px;cursor:text;min-width:0;flex:1}
+label{gap:5px;white-space:nowrap;font-size:13px}input{margin:0}input[type=checkbox]{width:15px;height:15px}
+.push{margin-left:auto}.spread{justify-content:space-between}.range{display:grid;grid-template-columns:72px 1fr 54px;gap:8px;height:29px}output{text-align:right;color:#686b85;font-size:12px;font-variant-numeric:tabular-nums}
+input[type=color]{background:transparent;width:30px;height:28px;padding:0}input::-webkit-color-swatch{border-radius:5px;border:1px solid #0002}
+footer{background:#f4f5faf5;position:fixed;bottom:0;left:0;right:0;padding:12px 20px 16px}
+footer button{height:41px}#hide{flex:1;background:#22263f;color:white}
+::-webkit-scrollbar{width:6px}::-webkit-scrollbar-thumb{background:#cbcce1;border-radius:5px}
+[hidden]{display:none}
+</style>
+<main>
+<header><img width="36" height="36" src="../FuGuang.ico"><strong>浮光</strong><span class="push" id="account"></span><button id="login">登录 B 站</button><button id="logout" hidden>退出登录</button></header>
+<section>
+<div class="row"><input id="room" placeholder="直播间号或直播间链接" aria-label="直播间号或链接"><button id="connect">连接</button></div>
+<div class="row"><span id="status">未连接</span><label class="push"><input type="checkbox" data-key="login">启动时登录</label></div>
+<div class="row"><button id="compose">发弹幕</button><label class="push">全局快捷键 <select id="hotkey" style="font:inherit;color:#5245bf;background:#f2f4f9;border:0;border-radius:7px;padding:6px"><option>Ctrl+Alt+M</option><option>Ctrl+Alt+D</option><option>Ctrl+Shift+Space</option><option>Alt+Shift+D</option><option>F8</option><option value="">关闭</option></select></label></div>
+<small id="tip" hidden style="color:#ad3848"></small>
+</section>
+<section>
+<div class="row"><h2>透明悬浮框</h2><label class="push"><input type="checkbox" data-key="locked">锁定穿透</label><button id="edit">调整位置</button></div>
+<div class="row spread"><label><input type="checkbox" data-key="gifts">显示礼物</label><label><input type="checkbox" data-key="giftBottom">底部礼物栏</label><label><input type="checkbox" data-key="giftFX">全框烟花</label><button id="giftDemo">预览礼物</button></div>
+<small id="lastGift" hidden></small>
+<small>按住气泡拖动。没有弹幕时，点「调整位置」拖动整个框。</small>
+<div id="dimensions"></div>
+<small>新弹幕从顶部向下推。上限滑到最左为自动，只显示框内放得下的整条。</small>
+</section>
+<section>
+<div class="row spread"><h2>气泡样式</h2><label><input type="checkbox" data-key="avatar">头像</label><label><input type="checkbox" data-key="names">昵称</label><label><input type="checkbox" data-key="uid">UID</label><label><input type="checkbox" data-key="bold">加粗</label></div>
+<div class="row spread"><label><input type="color" data-key="name">昵称</label><label><input type="color" data-key="text">正文</label><label><input type="color" data-key="fill">底色</label><label><input type="checkbox" data-key="multicolor">彩色昵称</label></div>
+<div id="style"></div>
+<div class="row"><button id="dark">深色</button><button id="light">浅色</button><small class="push">设置自动保存</small></div>
+</section></main>
+<footer><button id="preview">预览气泡</button><button id="clear">清屏</button><button id="hide">仅显示气泡 · 收起到托盘</button></footer>
+<script src="panel.js"></script></html>

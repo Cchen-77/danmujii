@@ -1,0 +1,49 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src https://*.hdslb.com">
+<meta name="referrer" content="no-referrer"><title>浮光 · 弹幕</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:clip;overflow-anchor:none;background:transparent;font-family:'Microsoft YaHei UI',sans-serif;user-select:none}
+body.edit{outline:2px dashed #9f91ff;outline-offset:-3px;background:#7065ef21;app-region:drag}
+body.edit:before{content:'拖动透明框定位';position:absolute;inset:auto 9px 9px auto;background:#5246c8;color:white;font-size:12px;padding:5px 10px;border-radius:7px}
+main{position:fixed;inset:0;overflow:clip;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:var(--gap)}
+article{display:flex;align-items:flex-start;gap:10px;flex:none;max-width:100%;padding:3px 5px 3px 0;color:var(--text);font-size:var(--size);line-height:1.5;app-region:drag}
+.user{display:flex;flex-direction:column;align-items:center;gap:3px;flex:none;width:max(var(--diameter),min(30vw,clamp(62px,calc(var(--nameSize)*5.5),110px)))}
+.user:not(:has(b)){width:calc(var(--diameter) + 6px)}
+.user:not(:has(i)){padding-top:6px}
+.user:has(b+b){width:max(var(--diameter),min(32vw,94px))}
+.user:has(i) b{font-size:min(var(--nameSize),calc((100vh - var(--diameter) - 10px)/1.35))}
+.user:has(i) b:has(+b),.user:has(i) b+b{font-size:min(var(--nameSize),calc((100vh - var(--diameter) - 13px)/2.7))}
+i,img{width:var(--diameter);height:var(--diameter);border-radius:50%;object-fit:cover}
+i{flex:none;display:grid;place-items:center;background:var(--avatar);font:700 calc(var(--diameter)*.48) 'Microsoft YaHei UI';color:#192039;overflow:hidden;box-shadow:0 0 0 1.5px white,0 2px 4px #10173540}
+b{max-width:100%;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;font-size:var(--nameSize);font-weight:600;line-height:1.35;color:var(--accent);text-shadow:0 1px 3px #0009;paint-order:stroke fill;-webkit-text-stroke:2px #101525a8}
+.bubble{min-width:0;position:relative;padding:7px 14px 8px;filter:drop-shadow(0 1px 2px #10173530)}
+.surface{position:absolute;inset:0;z-index:-1;border-radius:var(--radius);background:var(--fill);opacity:var(--alpha)}
+.user:has(i)+.bubble .surface{border-top-left-radius:min(9px,var(--radius));border-bottom-left-radius:min(9px,var(--radius))}
+.user:has(i)+.bubble .surface:before{content:'';position:absolute;left:-9px;top:clamp(8px,calc(var(--diameter)/2 - 6px),calc(100% - 18px));width:10px;height:12px;background:inherit;clip-path:polygon(0 50%,100% 0,100% 100%)}
+span{display:block;overflow-wrap:anywhere;white-space:pre-wrap}
+span.clamped{display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden}
+canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;app-region:no-drag}
+aside{position:fixed;top:0;left:0;max-width:100%;z-index:1}
+body.bottom aside{top:auto;bottom:0}
+body:not(.bottom) aside:not(:empty)+main{top:40px}
+body.bottom aside:not(:empty)+main{bottom:40px}
+@media(max-height:155px){
+  aside:not(:empty)+main article{font-size:min(var(--size),calc((100vh - 62px)/1.5))}
+  aside:not(:empty)+main .user{--diameter:32px;--nameSize:10px}
+  aside:not(:empty)+main .user:has(b+b) i{width:24px;height:24px}
+  aside:not(:empty)+main .user:has(b+b) i img{width:24px;height:24px}
+}
+article.present{position:relative;isolation:isolate;width:max-content;max-width:min(100vw,340px);height:34px;align-items:center;gap:6px;padding:3px 9px 3px 4px;color:white}
+.present:before{content:'';position:absolute;inset:0;z-index:-1;border-radius:18px;border:1px solid #fff7;
+ background:radial-gradient(ellipse at 78% 120%,#f96292,transparent 60%),linear-gradient(108deg,#332764,#6542bf 55%,#a54dc5);opacity:var(--alpha)}
+.present i{width:25px;height:25px;font-size:13px;box-shadow:0 0 0 1px white}
+.present i img{width:100%;height:100%}
+.present .info{display:flex;align-items:center;min-width:0;gap:6px;font-size:13px;line-height:1.4;text-shadow:0 1px 3px #231445}
+.present .sender,.present span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.present .sender{max-width:95px;flex-shrink:2}
+.present strong{color:#fff4a9}
+.present .art{display:grid;place-items:center;flex:none;width:26px;height:26px;font-size:21px;line-height:1}
+.art img{width:100%;height:26px;object-fit:contain;border-radius:0}
+.present em{flex:none;max-width:35%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:italic 900 18px 'Segoe UI',sans-serif;color:#ffe78d;text-shadow:0 1px 2px #491345;padding-right:3px}
+@media(max-width:290px){article.present,.present .info{gap:4px;font-size:12px}.present .sender{max-width:52px}}
+</style><canvas hidden></canvas><aside></aside><main></main><script src="fireworks.js"></script><script src="overlay.js"></script></html>

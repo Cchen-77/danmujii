@@ -1,0 +1,20 @@
+# Dependencies and builds
+node_modules/
+release/
+dist/
+*.zip
+
+# Local configuration, sessions and diagnostics
+*.log
+.env
+.env.*
+!.env.example
+options.json
+userData/
+Partitions/
+Cookies
+Cookies-journal
+
+# Desktop metadata
+.DS_Store
+Thumbs.db
