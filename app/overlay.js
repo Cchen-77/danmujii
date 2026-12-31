@@ -43,7 +43,7 @@ function giftCard(el,item,user,ids){
 function populate(el,item){
   const name=String(item.name||'匿名')
   const hash=[...name].reduce((h,c)=>(31*h+c.codePointAt(0))>>>0,0)
-  el.style.setProperty('--avatar',palette[hash%palette.length])
+  el.style.setProperty('--avatar',cfg.multicolor?palette[hash%palette.length]:'#d6e7f7')
   el.style.setProperty('--accent',cfg.multicolor?'var(--avatar)':cfg.name)
   el.replaceChildren()
   const user=document.createElement('div')

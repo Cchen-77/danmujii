@@ -34,6 +34,32 @@ module.exports=async({app,bili,panel,overlay,mode,icon,signIn,receiveEvent})=>{
     await wait(1200)
     const js=s=>overlay.webContents.executeJavaScript(s)
     const ui=s=>panel.webContents.executeJavaScript(s)
+    if(process.argv.includes('--top-check')){
+      const toggle=()=>ui("document.querySelector('[data-key=forceTop]').click()")
+      const saved=()=>JSON.parse(fs.readFileSync(require('node:path').join(app.getPath('userData'),'options.json'),'utf8')).forceTop
+      let raises=0
+      const move=overlay.moveTop.bind(overlay)
+      overlay.moveTop=()=>{raises++;move()}
+      panel.show();panel.focus()
+      assert.equal(await ui("document.querySelector('[data-key=forceTop]').checked"),false)
+      await toggle();await wait(1250)
+      assert(saved() && overlay.isAlwaysOnTop() && raises>=2 && panel.isFocused())
+      overlay.hide()
+      const hidden=raises
+      await wait(1150)
+      assert.equal(raises,hidden)
+      overlay.showInactive();await wait(1150)
+      assert(raises>hidden && panel.isFocused())
+      await toggle();await wait(350)
+      const normal=raises
+      await wait(1150)
+      assert.equal(raises,normal)
+      assert.equal(saved(),false,'forceTop preference after disabling')
+      assert.equal(overlay.isAlwaysOnTop(),true,'normal overlay should remain topmost after disabling forceTop')
+      log('force top: toggle, save, re-raise, focus, hide and disable OK')
+      app.quit()
+      return
+    }
     if(process.argv.includes('--gift-check')){
       const click=async id=>ui("document.getElementById('"+id+"').click()")
       const toggle=async key=>ui(`document.querySelector('[data-key="${key}"]').click()`)
@@ -76,8 +102,10 @@ module.exports=async({app,bili,panel,overlay,mode,icon,signIn,receiveEvent})=>{
       await wait(240)
       assert(await js("bar.getBoundingClientRect().bottom===innerHeight && list.getBoundingClientRect().bottom<=bar.getBoundingClientRect().top"))
       overlay.webContents.send('chat',{...gift,group:'b',count:23})
-      await wait(2700)
-      assert(await js("bar.querySelector('em').textContent==='×23' && list.firstChild.item.text==='消息 79'"))
+      const deadline=Date.now()+6000
+      while(Date.now()<deadline && !await js("bar.querySelector('em')?.textContent==='×23' && list.firstChild?.item.text==='消息 79'"))await wait(80)
+      assert.equal(await js("bar.querySelector('em')?.textContent"),'×23','queued gift should rotate into view')
+      assert.equal(await js('list.firstChild?.item.text'),'消息 79','latest queued message should reach the first row')
       await toggle('gifts')
       await wait(200)
       assert(await js('!bar.childElementCount && list.childElementCount===1 && list.clientHeight===innerHeight'))
