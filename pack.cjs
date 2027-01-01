@@ -4,7 +4,7 @@ async function pack(){
   if(process.platform!=='win32') throw Error('Use Windows to build this desktop package')
   const {rcedit}=await import('rcedit')
   const base=path.dirname(require('electron'))
-  const dest=path.resolve('release','FuGuang')
+  const dest=path.resolve('release',process.argv[2] || 'FuGuang')
   const target=path.join(dest,'resources','app')
   fs.mkdirSync(target,{recursive:true})
   fs.cpSync(base,dest,{recursive:true,filter:file=>!['default_app.asar','electron.exe'].includes(path.basename(file))})

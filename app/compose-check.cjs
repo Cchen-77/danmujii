@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict')
 const {setTimeout:wait}=require('node:timers/promises')
 const fs=require('node:fs')
-module.exports=async({app,composer,panel,setup,shortcut,disconnect})=>{
+module.exports=async({app,composer,panel,overlay,setup,shortcut,onComposeShortcut,disconnect})=>{
   try{
     panel.show()
     const calls=[]
@@ -19,6 +19,13 @@ module.exports=async({app,composer,panel,setup,shortcut,disconnect})=>{
     }
     await wait(900)
     setup(mock)
+    overlay.webContents.send('chat',{name:'测试',text:'第一条'})
+    overlay.webContents.send('chat',{name:'测试',text:'第二条'})
+    await panel.webContents.executeJavaScript("document.querySelector('#preview').click()")
+    await wait(450)
+    assert(await panel.webContents.executeJavaScript("document.querySelector('#livePreview').open"))
+    assert.deepEqual(await overlay.webContents.executeJavaScript('Array.from(list.children,el=>el.item.text)'),['第二条','第一条'])
+    await panel.webContents.executeJavaScript("document.querySelector('#livePreview').close()")
     const available=[]
     for(const key of ['Ctrl+Alt+M','Ctrl+Alt+D','Ctrl+Shift+Space','Alt+Shift+D','F8']){
       shortcut(key)
@@ -26,7 +33,19 @@ module.exports=async({app,composer,panel,setup,shortcut,disconnect})=>{
     }
     fs.writeFileSync('compose-check.log','Available '+available.join(', '))
     shortcut(available[0]||'')
-    await open()
+    const keyStatus=()=>panel.webContents.executeJavaScript("document.querySelector('#hotkeyStatus').textContent")
+    disconnect()
+    onComposeShortcut();await wait(120)
+    assert.match(await keyStatus(),/最近触发.*请先连接直播间/)
+    setup(mock)
+    await panel.webContents.executeJavaScript("document.querySelector('[data-key=forceTop]').click()")
+    panel.hide()
+    onComposeShortcut();await wait(200)
+    assert(composer.isFocused() && composer.isVisible())
+    assert.match(await keyStatus(),/最近触发.*输入框/)
+    await js("input.value='保留草稿'")
+    onComposeShortcut();await wait(120)
+    assert.equal(await js('input.value'),'保留草稿')
     assert(await js("document.activeElement===input"))
     await js("input.value='选词';input.dispatchEvent(new CompositionEvent('compositionstart'));document.querySelector('form').requestSubmit()")
     await wait(180)

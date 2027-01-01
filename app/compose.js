@@ -1,10 +1,11 @@
 const $=id=>document.getElementById(id)
 const input=$('text'),target=$('target')
-let token,busy=false,composing=false
-const hint='Enter 发送 · Esc 收起 · 可选最近发言者进行回复'
+let token,busy=false,composing=false,imeKey=false
+const hint='Enter 发送 · Esc 收起'
 function note(text,error=false){
-  $('status').textContent=$('status').title=text
-  $('status').classList.toggle('error',error)
+  const status=$('status')
+  if(status.textContent!==text)status.textContent=status.title=text
+  status.classList.toggle('error',error)
 }
 function lock(value){
   busy=value
@@ -12,31 +13,41 @@ function lock(value){
 }
 function count(){ $('count').textContent=Array.from(input.value).length+' 字' }
 desk.on('compose',data=>{
-  if(token!==data.token){input.value='';target.value='';lock(false)}
+  if(token!==data.token){
+    input.value='';target.value='';composing=false;imeKey=false;lock(false)
+    note(hint)
+  }
   token=data.token
-  $('room').textContent='直播间 '+data.room+' · '+data.account
+  $('room').textContent=$('room').title='直播间 '+data.room
+  $('account').textContent=$('account').title=data.account
   const prev=target.value
   target.replaceChildren(new Option('发送到直播间',''))
   for(const user of data.users)target.add(new Option('@'+user.name+' · '+user.uid,user.uid))
   if(prev && !data.users.some(u=>u.uid===prev))target.add(new Option('原回复对象已过期，请重新选择',prev))
   if(prev)target.value=prev
-  note(hint)
   count()
   input.focus()
 })
 function closeBox(){desk.action('dismiss')}
 $('close').onclick=closeBox
-input.oninput=count
+input.oninput=()=>{count();if(!busy)note(hint)}
+target.onchange=()=>{if(!busy)note(hint)}
 input.addEventListener('compositionstart',()=>{composing=true})
 input.addEventListener('compositionend',()=>{composing=false})
 window.onkeydown=e=>{
-  if(e.isComposing||composing||e.keyCode===229)return
+  // Let the IME consume its key normally, but ignore any implicit form submit
+  // from that key even if Chromium commits the text before the submit event.
+  imeKey=e.isComposing||composing||e.keyCode===229
+  if(imeKey)return
   if(e.key==='Escape')closeBox()
   if(e.key==='Enter'&&e.repeat)e.preventDefault()
 }
+window.addEventListener('keyup',()=>{imeKey=false})
+window.addEventListener('blur',()=>{imeKey=false;composing=false})
 document.querySelector('form').onsubmit=async e=>{
   e.preventDefault()
-  if(busy||composing||!input.value.trim())return
+  if(busy||composing||imeKey)return
+  if(!input.value.trim()){note('请先输入弹幕内容',true);input.focus();return}
   lock(true)
   note('正在发送…')
   const here=token
@@ -49,5 +60,5 @@ document.querySelector('form').onsubmit=async e=>{
   input.value=''
   target.value=''
   count()
-  setTimeout(()=>{if(here===token){lock(false);closeBox()}},350)
+  setTimeout(()=>{if(here===token){lock(false);closeBox();note(hint)}},350)
 }

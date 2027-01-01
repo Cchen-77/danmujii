@@ -1,18 +1,62 @@
-<!doctype html><html lang="zh-CN"><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'self'">
-<title>浮光 · 发弹幕</title>
-<style>
-*{box-sizing:border-box}body{margin:0;padding:12px 15px;color:#242844;font:13px 'Microsoft YaHei UI',sans-serif;user-select:none;background:#fff}
-header,form,footer{display:flex;align-items:center;gap:9px}
-header{app-region:drag;height:26px}strong{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-input,button,select{font:inherit;border:0;outline:none;border-radius:9px;app-region:no-drag}
-button,select{cursor:pointer;background:#f1efff;color:#5541bb;padding:5px 9px}select{max-width:155px}
-form{margin:10px 0}input{min-width:0;flex:1;background:#f5f6fb;font-size:16px;padding:10px 12px;border:1px solid #e3e2ef}
-input:focus{border-color:#7966ee}#send{background:#6150df;color:white;height:42px;padding:0 17px;font-weight:600}
-button:disabled{opacity:.55;cursor:default}footer{font-size:12px;color:#737993}
-#status{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.error{color:#bc354e}
-</style>
-<header><strong id="room"></strong><select id="target" aria-label="回复对象"></select><button id="close" aria-label="关闭">×</button></header>
-<form><input id="text" autocomplete="off" placeholder="输入直播弹幕…" aria-label="弹幕内容"><button id="send">发送</button></form>
-<footer><span id="status" role="status"></span><span id="count">0 字</span></footer>
-<script src="compose.js"></script></html>
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'self'">
+  <title>浮光 · 发弹幕</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #faf9f7;
+      --ink: #202124;
+      --muted: #63656a;
+      --line: #d6d5d1;
+      --blue: #365f59;
+      font: 13px/1.4 -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei UI", system-ui, sans-serif;
+      color: var(--ink);
+      background: #f3f5f6;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 9px 15px 7px; user-select: none; }
+    header, form, footer { display: flex; align-items: center; }
+    header { gap: 9px; height: 34px; app-region: drag; }
+    .destination { flex: 1; min-width: 0; }
+    #room, #account { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    #room { font-size: 14px; line-height: 18px; font-weight: 650; }
+    #account { color: var(--muted); font-size: 11px; line-height: 15px; }
+    input, button, select { font: inherit; color: inherit; app-region: no-drag; }
+    button, select { cursor: pointer; }
+    :is(button, select, input):focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+    #target { min-width: 0; max-width: 40%; height: 28px; padding: 0 5px 0 8px; border: 1px solid var(--line); border-radius: 7px; background: #fff; font-size: 12px; }
+    #close { width: 28px; height: 28px; padding: 0; border: 0; border-radius: 7px; background: transparent; color: var(--muted); font: 20px/1 system-ui, sans-serif; }
+    #close:hover { color: var(--ink); background: #eae9e6; }
+    form { gap: 9px; margin: 10px 0 8px; }
+    #text, #send { height: 40px; border-radius: 9px; }
+    #text { min-width: 0; flex: 1; padding: 0 11px; font-size: 16px; border: 1px solid var(--line); background: #fff; user-select: text; }
+    #text::placeholder { color: #737479; }
+    #send { padding: 0 18px; border: 0; color: #fff; background: var(--blue); font-weight: 600; }
+    #send:hover:not(:disabled) { background: #284e49; }
+    #send:active:not(:disabled) { background: #203f3b; }
+    :disabled { opacity: .6; cursor: default; }
+    footer { align-items: flex-start; justify-content: space-between; gap: 10px; color: var(--muted); font-size: 12px; line-height: 14px; }
+    #status { min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+    #status.error { color: #a22f28; font-weight: 600; }
+    header { padding: 0 7px; border-radius: 12px; background: #ffffff80; box-shadow: inset 0 1px #ffffffdb; backdrop-filter: blur(14px); }
+    @media (prefers-reduced-transparency: reduce), (forced-colors: active) { :root, header { background: Canvas; color: CanvasText; } header { backdrop-filter: none; } }
+    #count { white-space: nowrap; font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="destination"><strong id="room">发弹幕</strong><span id="account"></span></div>
+    <select id="target" aria-label="回复对象" title="发送到直播间，或回复最近发言的人"></select>
+    <button id="close" type="button" aria-label="收起发送窗" title="收起发送窗（Esc）">×</button>
+  </header>
+  <form>
+    <input id="text" autocomplete="off" placeholder="写一条弹幕…" aria-label="弹幕内容" aria-describedby="status">
+    <button id="send" type="submit">发送</button>
+  </form>
+  <footer><span id="status" role="status" aria-atomic="true"></span><span id="count">0 字</span></footer>
+  <script src="compose.js"></script>
+</body>
+</html>

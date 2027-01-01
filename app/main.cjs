@@ -12,7 +12,7 @@ if (testing) app.setPath('userData', fs.mkdtempSync(path.join(app.getPath('temp'
 if (!app.requestSingleInstanceLock()) app.quit()
 app.setAppUserModelId('cn.fuguang.danmu')
 const prefs = path.join(app.getPath('userData'),'options.json')
-let cfg = { room:'', hotkey:'Ctrl+Shift+Space', width:430, height:400, maxCount:0, avatar:true, names:true, uid:false, locked:false, login:true,
+let cfg = { room:'', hotkey:'Ctrl+Shift+Space', width:430, height:400, maxCount:0, avatar:true, names:true, uid:false, locked:false, forceTop:false, login:true,
   gifts:true, giftFX:true, giftBottom:false, diameter:36, nameSize:12, size:19, seconds:12, alpha:100, radius:14, gap:10, fill:'#ffffff', name:'#ffffff', text:'#212532', multicolor:false, bold:false }
 try {
   const saved=JSON.parse(fs.readFileSync(prefs,'utf8'))
@@ -27,14 +27,21 @@ let composer,activeRoom,registered='',generation=0,sending=false
 let testSession
 const recent=new Map()
 const keys=['Ctrl+Alt+M','Ctrl+Alt+D','Ctrl+Shift+Space','Alt+Shift+D','F8','']
+let hotkeyResult=''
+function onComposeShortcut(){
+  const result=openComposer()
+  hotkeyResult=`${new Date().toLocaleTimeString('zh-CN',{hour12:false})} · ${result}`
+  update()
+}
 function shortcut(value,fallback=false){
   if(!keys.includes(value))return
   if(registered)globalShortcut.unregister(registered)
   cfg.hotkey=value
-  registered=value&&globalShortcut.register(value,openComposer)?value:''
+  hotkeyResult=''
+  registered=value&&globalShortcut.register(value,onComposeShortcut)?value:''
   if(fallback&&value&&!registered){
     for(const key of ['Ctrl+Shift+Space','Alt+Shift+D','Ctrl+Alt+D','Ctrl+Alt+M']){
-      if(key!==value&&globalShortcut.register(key,openComposer)){
+      if(key!==value&&globalShortcut.register(key,onComposeShortcut)){
         registered=cfg.hotkey=key
         break
       }
@@ -52,17 +59,20 @@ function remember(item){
 function openComposer(){
   if(!activeRoom||!controller||!account.startsWith('已登录')){
     show()
-    send(panel,'compose',!controller?'请先连接直播间':!activeRoom?'正在解析房间，请稍后再试':'请先登录 B 站再发弹幕')
-    return
+    const reason=!controller?'请先连接直播间':!activeRoom?'正在解析房间，请稍后再试':'请先登录 B 站再发弹幕'
+    send(panel,'compose',reason)
+    return reason
   }
-  if(composer.isVisible()){composer.focus();return}
   const b=overlay.getBounds()
   const a=screen.getDisplayMatching(b).workArea
   const [w,h]=composer.getSize()
   composer.setPosition(Math.max(a.x,Math.min(b.x,a.x+a.width-w)),Math.max(a.y,Math.min(b.y+b.height+6,a.y+a.height-h)))
   send(composer,'compose',{room:activeRoom,token:generation,account,users:[...recent.values()].reverse()})
+  if(composer.isMinimized())composer.restore()
   composer.show()
+  composer.moveTop()
   composer.focus()
+  return composer.isFocused()?'输入框已获得焦点':'已显示输入框，等待焦点'
 }
 ipcMain.handle('post-chat',async(event,data)=>{
   if(!composer||event.sender!==composer.webContents||!composer.isVisible()||!controller||!activeRoom||
@@ -87,7 +97,7 @@ function send(win, channel, data) {
   if (win && !win.isDestroyed()) win.webContents.send(channel,data)
 }
 function update() {
-  const state = {cfg,editing,account,status,connected:!!controller,registered}
+  const state = {cfg,editing,account,status,connected:!!controller,registered,hotkeyResult}
   send(panel,'state',state)
   send(overlay,'state',state)
 }
@@ -120,6 +130,21 @@ function inspectOverlay(reason){
     content.x+content.width>area.x+area.width+2
   if(reason==='preview'||outside)recordLayout(reason,{content,area,scale:display.scaleFactor,outside})
   if(outside && !editing)place()
+}
+let topTimer
+function raiseOverlay(){
+  if(quitting || overlay.isDestroyed() || !overlay.isVisible() || overlay.isMinimized() || composer.isVisible())return
+  overlay.moveTop()
+}
+function applyTopMode(){
+  clearInterval(topTimer)
+  const level=cfg.forceTop?'screen-saver':'pop-up-menu'
+  overlay.setAlwaysOnTop(true,level)
+  composer.setAlwaysOnTop(true,level)
+  if(cfg.forceTop){
+    raiseOverlay()
+    topTimer=setInterval(raiseOverlay,1000)
+  }
 }
 function restoreOverlay(){
   if(quitting || overlay.isDestroyed())return
@@ -239,6 +264,7 @@ ipcMain.on('action',async (event,key,value)=>{
     case 'hotkey':shortcut(value);break
     case 'connect': controller?disconnect():connect(value);break
     case 'preview':
+      if(controller){send(panel,'preview',cfg);break}
       inspectOverlay('preview')
       send(overlay,'preview',true)
       restoreOverlay()
@@ -262,14 +288,15 @@ ipcMain.on('action',async (event,key,value)=>{
       }
       if('width' in value||'height' in value) place()
       if('locked' in value) mode(false)
+      if('forceTop' in value) applyTopMode()
       if('gifts' in value || 'names' in value)send(panel,'giftStatus','')
       update();save()
-      if(!controller && !('locked' in value || 'login' in value || 'gifts' in value || 'giftFX' in value || 'giftBottom' in value)) send(overlay,'preview')
+      if(!controller && !('locked' in value || 'forceTop' in value || 'login' in value || 'gifts' in value || 'giftFX' in value || 'giftBottom' in value)) send(overlay,'preview')
   }
 })
 app.on('second-instance',()=>{if(panel) show()})
 app.on('will-quit',()=>globalShortcut.unregisterAll())
-app.on('before-quit',()=>{quitting=true;controller?.abort();clearTimeout(saving);flush()})
+app.on('before-quit',()=>{quitting=true;clearInterval(topTimer);controller?.abort();clearTimeout(saving);flush()})
 app.whenReady().then(async ()=>{
   bili=session.fromPartition('persist:bilibili')
   bili.setUserAgent(bili.getUserAgent().replace(/ (Electron|fuguang-danmu|浮光弹幕姬)\/[^ ]+/g,''))
@@ -277,7 +304,7 @@ app.whenReady().then(async ()=>{
   bili.setPermissionCheckHandler(()=>false)
   bili.on('will-download',e=>e.preventDefault())
   bili.cookies.on('changed',(_,cookie,__,removed)=>{ if(cookie.name==='SESSDATA'&&!removed&&login) setTimeout(()=>checkAccount(),500) })
-  panel=local('panel',{width:506,height:Math.min(858,screen.getPrimaryDisplay().workArea.height),minWidth:462,minHeight:490,backgroundColor:'#f4f5fa'})
+  panel=local('panel',{width:Math.min(680,screen.getPrimaryDisplay().workArea.width),height:Math.min(690,screen.getPrimaryDisplay().workArea.height),minWidth:462,minHeight:490,backgroundColor:'#f3f5f6'})
   overlay=local('overlay',{transparent:true,frame:false,alwaysOnTop:true,skipTaskbar:true,resizable:false,minimizable:false,maximizable:false,hasShadow:false,focusable:false,backgroundColor:'#00000000'})
   // Windows treats CSS drag regions as a title bar, including its system menu.
   overlay.on('system-context-menu',event=>event.preventDefault())
@@ -286,6 +313,7 @@ app.whenReady().then(async ()=>{
   screen.on('display-removed',()=>inspectOverlay('display-removed'))
   composer=local('compose',{width:462,height:136,frame:false,resizable:false,alwaysOnTop:true,skipTaskbar:true})
   composer.on('close',e=>{if(!quitting){e.preventDefault();composer.hide()}})
+  applyTopMode()
   if(!testing)shortcut(cfg.hotkey,true)
   place()
   overlay.on('move',()=>{
@@ -316,8 +344,9 @@ app.whenReady().then(async ()=>{
   tray.setToolTip('浮光弹幕姬 · 双击打开设置')
   tray.on('double-click',show)
   mode(false)
+  if(testing&&process.argv.includes('--studio-check'))return require('./studio-check.cjs')({app,panel,overlay,composer})
   if(testing&&process.argv.includes('--compose-check')){
-    return require('./compose-check.cjs')({app,composer,panel,shortcut,disconnect,setup(mock){
+    return require('./compose-check.cjs')({app,composer,panel,overlay,shortcut,onComposeShortcut,disconnect,setup(mock){
       testSession=mock
       controller=new AbortController()
       activeRoom=7734200
